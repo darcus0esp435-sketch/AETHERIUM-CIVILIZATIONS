@@ -1,7 +1,7 @@
 plugins { id 'java' }
 
 group = 'com.aetherium'
-version = '0.1.0'
+version = '0.2.0'
 
 repositories {
     mavenCentral()
@@ -11,6 +11,7 @@ repositories {
 dependencies {
     compileOnly 'io.papermc.paper:paper-api:1.21.4-R0.1-SNAPSHOT'
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
