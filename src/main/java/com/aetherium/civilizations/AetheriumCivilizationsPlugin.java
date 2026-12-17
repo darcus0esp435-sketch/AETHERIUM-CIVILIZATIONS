@@ -12,12 +12,9 @@ public final class AetheriumCivilizationsPlugin extends JavaPlugin {
 
     @Override public void onEnable() {
         saveDefaultConfig();
-        civilizations = new CivilizationService(this);
-        civilizations.load();
-        diplomacy = new DiplomacyService(this);
-        diplomacy.load();
-        markets = new CivilizationMarketService(this, civilizations);
-        markets.load();
+        civilizations = new CivilizationService(this); civilizations.load();
+        diplomacy = new DiplomacyService(this); diplomacy.load();
+        markets = new CivilizationMarketService(this, civilizations); markets.load();
         economyBridge = new CivilizationEconomyBridge(this);
         markets.setEconomyBridge(economyBridge);
         getServer().getScheduler().runTaskAsynchronously(this, markets::syncAll);
@@ -34,6 +31,31 @@ public final class AetheriumCivilizationsPlugin extends JavaPlugin {
 
     private boolean onCivilizationCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!sender.hasPermission("aetherium.civilizations.admin")) { sender.sendMessage("§cNo tienes permiso."); return true; }
+        if (args.length >= 2 && args[0].equalsIgnoreCase("market")) {
+            try {
+                if (args[1].equalsIgnoreCase("create") && (args.length == 7 || args.length == 9)) {
+                    long basePrice = args.length == 9 ? Long.parseLong(args[7]) : 10L;
+                    long targetStock = args.length == 9 ? Long.parseLong(args[8]) : 64L;
+                    var shop = markets.register(args[2], args[3], args[4], args[5], args[6], basePrice, targetStock);
+                    sender.sendMessage("§aMercado creado: §e" + shop.shopId() + " §7· civilización " + shop.civilizationId());
+                    return true;
+                }
+                if (args.length == 5 && args[1].equalsIgnoreCase("stock")) {
+                    long quantity = Long.parseLong(args[4]);
+                    var shop = markets.setStock(args[2], args[3].toUpperCase(java.util.Locale.ROOT), quantity);
+                    sender.sendMessage("§aStock de §e" + args[3] + " §aactualizado en §e" + shop.shopId());
+                    return true;
+                }
+                if (args.length == 3 && args[1].equalsIgnoreCase("list")) {
+                    var shops = markets.forCivilization(args[2]);
+                    sender.sendMessage("§6Mercados de §e" + args[2] + "§6:");
+                    for (var shop : shops) sender.sendMessage("§e" + shop.shopId() + " §7· " + shop.displayName() + " §8(" + shop.stock().size() + " artículos)");
+                    return true;
+                }
+            } catch (RuntimeException ex) { sender.sendMessage("§cNo se pudo administrar el mercado: " + ex.getMessage()); return true; }
+            sender.sendMessage("§eUso: /aeciv market create <shopId> <civId> <npcId> <worldId> <nombre> [precioBase] [stockObjetivo] | market stock <shopId> <MATERIAL> <cantidad> | market list <civId>");
+            return true;
+        }
         if (args.length >= 4 && args[0].equalsIgnoreCase("treaty")) {
             try {
                 DiplomacyService.TreatyType type = DiplomacyService.TreatyType.valueOf(args[1].toUpperCase(java.util.Locale.ROOT));
@@ -67,8 +89,7 @@ public final class AetheriumCivilizationsPlugin extends JavaPlugin {
         }
         if (args.length == 5 && args[0].equalsIgnoreCase("intervene")) {
             try {
-                var c = civilizations.constellationIntervention(args[1], Long.parseLong(args[2]),
-                        Long.parseLong(args[3]), Long.parseLong(args[4]));
+                var c = civilizations.constellationIntervention(args[1], Long.parseLong(args[2]), Long.parseLong(args[3]), Long.parseLong(args[4]));
                 sender.sendMessage("§dIntervención aplicada §7a §e" + c.name() + "§7. Población: " + c.population());
             } catch (RuntimeException ex) { sender.sendMessage("§cNo se pudo aplicar la intervención: " + ex.getMessage()); }
             return true;
@@ -83,7 +104,7 @@ public final class AetheriumCivilizationsPlugin extends JavaPlugin {
             }
             return true;
         }
-        sender.sendMessage("§eUso: /aeciv treaty <tipo> <civ1> <civ2> [horas] | relation <civ1> <civ2> | list | create <id> <nombre> <constelación> <población> | intervene <id> <población> <alimentos> <tesoro> | status <id>");
+        sender.sendMessage("§eUso: /aeciv treaty <tipo> <civ1> <civ2> [horas] | relation <civ1> <civ2> | list | create <id> <nombre> <constelación> <población> | intervene <id> <población> <alimentos> <tesoro> | status <id> | market ...");
         return true;
     }
 }
