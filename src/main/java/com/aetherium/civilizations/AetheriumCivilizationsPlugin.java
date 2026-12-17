@@ -31,7 +31,9 @@ public final class AetheriumCivilizationsPlugin extends JavaPlugin {
                 DiplomacyService.TreatyType type = DiplomacyService.TreatyType.valueOf(args[1].toUpperCase(java.util.Locale.ROOT));
                 long hours = args.length >= 5 ? Long.parseLong(args[4]) : 0L;
                 if (hours < 0 || hours > 87600) throw new IllegalArgumentException("Duración fuera de rango (0-87600 horas).");
-                String id = args[1].toLowerCase(java.util.Locale.ROOT) + "-" + args[2] + "-" + args[3] + "-" + System.currentTimeMillis();
+                if (civilizations.find(args[2]).isEmpty() || civilizations.find(args[3]).isEmpty())
+                    throw new IllegalArgumentException("Ambas civilizaciones deben estar registradas.");
+                String id = "treaty-" + java.util.UUID.randomUUID();
                 var treaty = diplomacy.sign(id, args[2], args[3], type, System.currentTimeMillis(), Math.multiplyExact(hours, 3_600_000L));
                 sender.sendMessage("§aTratado firmado: §e" + treaty.type() + " §7entre " + treaty.firstCivilization() + " y " + treaty.secondCivilization());
             } catch (RuntimeException ex) { sender.sendMessage("§cNo se pudo firmar el tratado: " + ex.getMessage()); }
