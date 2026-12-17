@@ -19,8 +19,13 @@ public final class CivilizationEconomyBridge {
 
     public boolean connect() {
         try {
+            var economyPlugin = Bukkit.getPluginManager().getPlugin("AetheriumEconomy");
+            if (economyPlugin == null || !economyPlugin.isEnabled()) {
+                plugin.getLogger().warning("AETHERIUM Economy no está habilitado; mercados NPC quedan en modo catálogo.");
+                return false;
+            }
             Class<?> api = Class.forName("com.aetherium.economy.shop.NpcMarketApi", true,
-                    plugin.getClass().getClassLoader());
+                    economyPlugin.getClass().getClassLoader());
             RegisteredServiceProvider<?> registration = Bukkit.getServicesManager().getRegistration(api);
             if (registration == null) {
                 plugin.getLogger().warning("AETHERIUM Economy no registró NpcMarketApi; mercados NPC quedan en modo catálogo.");
