@@ -6,22 +6,42 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 public final class AetheriumCivilizationsPlugin extends JavaPlugin {
     private CivilizationService civilizations;
+    private DiplomacyService diplomacy;
 
     @Override public void onEnable() {
         saveDefaultConfig();
         civilizations = new CivilizationService(this);
         civilizations.load();
+        diplomacy = new DiplomacyService(this);
+        diplomacy.load();
         long interval = Math.max(60L, getConfig().getLong("simulation.interval-seconds", 300L));
         getServer().getScheduler().runTaskTimer(this, civilizations::simulateElapsedTime, 20L, interval * 20L);
         getCommand("aeciv").setExecutor(this::onCivilizationCommand);
         getLogger().info("AETHERIUM-CIVILIZATIONS 0.1.0 habilitado. Simulación por ciclos, no por NPC/tick.");
     }
 
-    @Override public void onDisable() { if (civilizations != null) civilizations.save(); }
+    @Override public void onDisable() { if (civilizations != null) civilizations.save(); if (diplomacy != null) diplomacy.save(); }
     public CivilizationService civilizations() { return civilizations; }
+    public DiplomacyService diplomacy() { return diplomacy; }
 
     private boolean onCivilizationCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!sender.hasPermission("aetherium.civilizations.admin")) { sender.sendMessage("§cNo tienes permiso."); return true; }
+        if (args.length >= 4 && args[0].equalsIgnoreCase("treaty")) {
+            try {
+                DiplomacyService.TreatyType type = DiplomacyService.TreatyType.valueOf(args[1].toUpperCase(java.util.Locale.ROOT));
+                long hours = args.length >= 5 ? Long.parseLong(args[4]) : 0L;
+                if (hours < 0 || hours > 87600) throw new IllegalArgumentException("Duración fuera de rango (0-87600 horas).");
+                String id = args[1].toLowerCase(java.util.Locale.ROOT) + "-" + args[2] + "-" + args[3] + "-" + System.currentTimeMillis();
+                var treaty = diplomacy.sign(id, args[2], args[3], type, System.currentTimeMillis(), Math.multiplyExact(hours, 3_600_000L));
+                sender.sendMessage("§aTratado firmado: §e" + treaty.type() + " §7entre " + treaty.firstCivilization() + " y " + treaty.secondCivilization());
+            } catch (RuntimeException ex) { sender.sendMessage("§cNo se pudo firmar el tratado: " + ex.getMessage()); }
+            return true;
+        }
+        if (args.length == 3 && args[0].equalsIgnoreCase("relation")) {
+            try { sender.sendMessage("§6Relación §e" + args[1] + " ↔ " + args[2] + "§7: " + diplomacy.relation(args[1], args[2])); }
+            catch (RuntimeException ex) { sender.sendMessage("§c" + ex.getMessage()); }
+            return true;
+        }
         if (args.length == 1 && args[0].equalsIgnoreCase("list")) {
             sender.sendMessage("§6Civilizaciones registradas:");
             for (var c : civilizations.all()) sender.sendMessage("§e" + c.id() + " §7" + c.name() + " §8Población: " + c.population() + " · " + c.government());
@@ -53,7 +73,7 @@ public final class AetheriumCivilizationsPlugin extends JavaPlugin {
             }
             return true;
         }
-        sender.sendMessage("§eUso: /aeciv list | create <id> <nombre> <constelación> <población> | intervene <id> <población> <alimentos> <tesoro> | status <id>");
+        sender.sendMessage("§eUso: /aeciv treaty <tipo> <civ1> <civ2> [horas] | relation <civ1> <civ2> | list | create <id> <nombre> <constelación> <población> | intervene <id> <población> <alimentos> <tesoro> | status <id>");
         return true;
     }
 }
