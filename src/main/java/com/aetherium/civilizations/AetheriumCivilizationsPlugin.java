@@ -7,6 +7,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class AetheriumCivilizationsPlugin extends JavaPlugin {
     private CivilizationService civilizations;
     private DiplomacyService diplomacy;
+    private CivilizationMarketService markets;
 
     @Override public void onEnable() {
         saveDefaultConfig();
@@ -14,15 +15,18 @@ public final class AetheriumCivilizationsPlugin extends JavaPlugin {
         civilizations.load();
         diplomacy = new DiplomacyService(this);
         diplomacy.load();
+        markets = new CivilizationMarketService(this);
+        markets.load();
         long interval = Math.max(60L, getConfig().getLong("simulation.interval-seconds", 300L));
         getServer().getScheduler().runTaskTimer(this, civilizations::simulateElapsedTime, 20L, interval * 20L);
         getCommand("aeciv").setExecutor(this::onCivilizationCommand);
-        getLogger().info("AETHERIUM-CIVILIZATIONS 0.2.0 habilitado. Simulación por ciclos, no por NPC/tick.");
+        getLogger().info("AETHERIUM-CIVILIZATIONS 0.3.1 habilitado. Simulación por ciclos, no por NPC/tick.");
     }
 
-    @Override public void onDisable() { if (civilizations != null) civilizations.save(); if (diplomacy != null) diplomacy.save(); }
+    @Override public void onDisable() { if (civilizations != null) civilizations.save(); if (diplomacy != null) diplomacy.save(); if (markets != null) markets.save(); }
     public CivilizationService civilizations() { return civilizations; }
     public DiplomacyService diplomacy() { return diplomacy; }
+    public CivilizationMarketService markets() { return markets; }
 
     private boolean onCivilizationCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!sender.hasPermission("aetherium.civilizations.admin")) { sender.sendMessage("§cNo tienes permiso."); return true; }
