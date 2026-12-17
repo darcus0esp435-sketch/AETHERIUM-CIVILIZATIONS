@@ -16,7 +16,10 @@ public final class CivilizationEconomyBridge {
     private volatile Object provider;
     private volatile Class<?> apiType;
 
-    public CivilizationEconomyBridge(JavaPlugin plugin, CivilizationService civilizations) { this.plugin = plugin; this.civilizations = civilizations; }
+    public CivilizationEconomyBridge(JavaPlugin plugin, CivilizationService civilizations) {
+        this.plugin = plugin;
+        this.civilizations = civilizations;
+    }
 
     public boolean connect() {
         try {
@@ -45,15 +48,18 @@ public final class CivilizationEconomyBridge {
     /** Refresh metadata only. Never overwrites live stock during server startup. */
     public void syncMetadata(CivilizationMarketService.MerchantShop shop) {
         if (!ready()) return;
-        try { registerMethod().invoke(provider, shop.shopId(), treasury(shop), constellation(shop), shop.basePriceAc(), shop.targetStock()); }
-        catch (ReflectiveOperationException ex) { logFailure(shop, ex); }
+        try {
+            registerMethod().invoke(provider, shop.shopId(), treasury(shop), constellation(shop),
+                    shop.basePriceAc(), shop.targetStock());
+        } catch (ReflectiveOperationException ex) { logFailure(shop, ex); }
     }
 
     /** Called only when a shop is newly created; initializes its first stock snapshot. */
     public void registerNewShop(CivilizationMarketService.MerchantShop shop) {
         if (!ready()) return;
         try {
-            registerMethod().invoke(provider, shop.shopId(), treasury(shop), shop.basePriceAc(), shop.targetStock());
+            registerMethod().invoke(provider, shop.shopId(), treasury(shop), constellation(shop),
+                    shop.basePriceAc(), shop.targetStock());
             Method setStock = apiType.getMethod("setStock", String.class, String.class, long.class);
             for (Map.Entry<String, Long> item : shop.stock().entrySet())
                 setStock.invoke(provider, shop.shopId(), item.getKey(), item.getValue());
@@ -64,7 +70,8 @@ public final class CivilizationEconomyBridge {
     public void syncItem(CivilizationMarketService.MerchantShop shop, String itemKey, long quantity) {
         if (!ready()) return;
         try {
-            registerMethod().invoke(provider, shop.shopId(), treasury(shop), shop.basePriceAc(), shop.targetStock());
+            registerMethod().invoke(provider, shop.shopId(), treasury(shop), constellation(shop),
+                    shop.basePriceAc(), shop.targetStock());
             apiType.getMethod("setStock", String.class, String.class, long.class)
                     .invoke(provider, shop.shopId(), itemKey, quantity);
         } catch (ReflectiveOperationException ex) { logFailure(shop, ex); }
@@ -75,10 +82,12 @@ public final class CivilizationEconomyBridge {
         return apiType.getMethod("registerShop", String.class, UUID.class, String.class, long.class, long.class);
     }
     private String constellation(CivilizationMarketService.MerchantShop shop) {
-        return civilizations.find(shop.civilizationId()).map(CivilizationService.Civilization::constellationId).orElse(\"\");
+        return civilizations.find(shop.civilizationId())
+                .map(CivilizationService.Civilization::constellationId).orElse("");
     }
     private UUID treasury(CivilizationMarketService.MerchantShop shop) {
-        return UUID.nameUUIDFromBytes(("aetherium:civilization:" + shop.civilizationId()).getBytes(StandardCharsets.UTF_8));
+        return UUID.nameUUIDFromBytes(("aetherium:civilization:" + shop.civilizationId())
+                .getBytes(StandardCharsets.UTF_8));
     }
     private void logFailure(CivilizationMarketService.MerchantShop shop, ReflectiveOperationException ex) {
         Throwable cause = ex.getCause() == null ? ex : ex.getCause();
