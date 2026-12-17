@@ -28,7 +28,11 @@ public final class CivilizationMarketService {
     }
 
     public synchronized void setEconomyBridge(CivilizationEconomyBridge bridge) { this.economyBridge = bridge; }
-    public synchronized void syncAll() { if (economyBridge != null) for (MerchantShop shop : shops.values()) economyBridge.sync(shop); }
+    /** Re-register metadata only: Economy's live stock is authoritative and must survive reloads. */
+    public synchronized void syncAll() {
+        if (economyBridge != null) for (MerchantShop shop : shops.values())
+            plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> economyBridge.syncMetadata(shop));
+    }
 
     public synchronized void load() {
         shops.clear();
@@ -80,7 +84,7 @@ public final class CivilizationMarketService {
                 displayName, basePriceAc, targetStock, Map.of());
         shops.put(shopId, shop);
         save();
-        sync(shop);
+        if (economyBridge != null) plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> economyBridge.registerNewShop(shop));
         return shop;
     }
 
@@ -95,7 +99,8 @@ public final class CivilizationMarketService {
                 old.worldId(), old.displayName(), old.basePriceAc(), old.targetStock(), stock);
         shops.put(shopId, updated);
         save();
-        sync(updated);
+        if (economyBridge != null) plugin.getServer().getScheduler().runTaskAsynchronously(plugin,
+                () -> economyBridge.syncItem(updated, material, quantity));
         return updated;
     }
 
@@ -106,9 +111,6 @@ public final class CivilizationMarketService {
     }
     public synchronized List<MerchantShop> all() {
         return shops.values().stream().sorted(Comparator.comparing(MerchantShop::shopId)).toList();
-    }
-    private void sync(MerchantShop shop) {
-        if (economyBridge != null) plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> economyBridge.sync(shop));
     }
     private MerchantShop require(String id) {
         MerchantShop shop = shops.get(id);
