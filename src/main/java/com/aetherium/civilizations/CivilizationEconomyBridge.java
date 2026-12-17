@@ -36,19 +36,43 @@ public final class CivilizationEconomyBridge {
         }
     }
 
-    public void sync(CivilizationMarketService.MerchantShop shop) {
-        if (provider == null && !connect()) return;
+    /** Refresh metadata only. Never overwrites live stock during server startup. */
+    public void syncMetadata(CivilizationMarketService.MerchantShop shop) {
+        if (!ready()) return;
+        try { registerMethod().invoke(provider, shop.shopId(), treasury(shop), shop.basePriceAc(), shop.targetStock()); }
+        catch (ReflectiveOperationException ex) { logFailure(shop, ex); }
+    }
+
+    /** Called only when a shop is newly created; initializes its first stock snapshot. */
+    public void registerNewShop(CivilizationMarketService.MerchantShop shop) {
+        if (!ready()) return;
         try {
-            UUID treasury = UUID.nameUUIDFromBytes(("aetherium:civilization:" + shop.civilizationId())
-                    .getBytes(StandardCharsets.UTF_8));
-            Method register = apiType.getMethod("registerShop", String.class, UUID.class, long.class, long.class);
+            registerMethod().invoke(provider, shop.shopId(), treasury(shop), shop.basePriceAc(), shop.targetStock());
             Method setStock = apiType.getMethod("setStock", String.class, String.class, long.class);
-            register.invoke(provider, shop.shopId(), treasury, shop.basePriceAc(), shop.targetStock());
             for (Map.Entry<String, Long> item : shop.stock().entrySet())
                 setStock.invoke(provider, shop.shopId(), item.getKey(), item.getValue());
-        } catch (ReflectiveOperationException ex) {
-            Throwable cause = ex.getCause() == null ? ex : ex.getCause();
-            plugin.getLogger().severe("No se pudo sincronizar tienda " + shop.shopId() + " con Economy: " + cause.getMessage());
-        }
+        } catch (ReflectiveOperationException ex) { logFailure(shop, ex); }
+    }
+
+    /** Pushes exactly one administrator-edited item; unrelated live stock is preserved. */
+    public void syncItem(CivilizationMarketService.MerchantShop shop, String itemKey, long quantity) {
+        if (!ready()) return;
+        try {
+            registerMethod().invoke(provider, shop.shopId(), treasury(shop), shop.basePriceAc(), shop.targetStock());
+            apiType.getMethod("setStock", String.class, String.class, long.class)
+                    .invoke(provider, shop.shopId(), itemKey, quantity);
+        } catch (ReflectiveOperationException ex) { logFailure(shop, ex); }
+    }
+
+    private boolean ready() { return (provider != null || connect()) && provider != null; }
+    private Method registerMethod() throws NoSuchMethodException {
+        return apiType.getMethod("registerShop", String.class, UUID.class, long.class, long.class);
+    }
+    private UUID treasury(CivilizationMarketService.MerchantShop shop) {
+        return UUID.nameUUIDFromBytes(("aetherium:civilization:" + shop.civilizationId()).getBytes(StandardCharsets.UTF_8));
+    }
+    private void logFailure(CivilizationMarketService.MerchantShop shop, ReflectiveOperationException ex) {
+        Throwable cause = ex.getCause() == null ? ex : ex.getCause();
+        plugin.getLogger().severe("No se pudo sincronizar tienda " + shop.shopId() + " con Economy: " + cause.getMessage());
     }
 }
