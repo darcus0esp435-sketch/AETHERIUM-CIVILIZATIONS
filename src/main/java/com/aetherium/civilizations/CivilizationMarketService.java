@@ -8,10 +8,10 @@ import java.io.File;
 import java.io.IOException;
 import java.util.*;
 
-/** Persistent directory of civilization-owned NPC merchants. */
 public final class CivilizationMarketService {
     public record MerchantShop(String shopId, String civilizationId, String merchantNpcId,
-                               String worldId, String displayName, Map<String, Long> stock) {
+                               String worldId, String displayName, long basePriceAc,
+                               long targetStock, Map<String, Long> stock) {
         public MerchantShop { stock = Map.copyOf(stock); }
     }
 
@@ -19,12 +19,16 @@ public final class CivilizationMarketService {
     private final CivilizationService civilizations;
     private final File file;
     private final Map<String, MerchantShop> shops = new HashMap<>();
+    private CivilizationEconomyBridge economyBridge;
 
     public CivilizationMarketService(JavaPlugin plugin, CivilizationService civilizations) {
         this.plugin = Objects.requireNonNull(plugin);
         this.civilizations = Objects.requireNonNull(civilizations);
         this.file = new File(plugin.getDataFolder(), "civilization-markets.yml");
     }
+
+    public synchronized void setEconomyBridge(CivilizationEconomyBridge bridge) { this.economyBridge = bridge; }
+    public synchronized void syncAll() { if (economyBridge != null) for (MerchantShop shop : shops.values()) economyBridge.sync(shop); }
 
     public synchronized void load() {
         shops.clear();
@@ -47,27 +51,36 @@ public final class CivilizationMarketService {
                     long quantity = items.getLong(material, -1);
                     if (quantity >= 0) stock.put(material, quantity);
                 }
+                long basePrice = section.getLong("base-price-ac", 10L);
+                long targetStock = section.getLong("target-stock", 64L);
+                if (basePrice <= 0 || targetStock <= 0) throw new IllegalArgumentException("Precio/stock objetivo inválido.");
                 shops.put(id, new MerchantShop(id, civilizationId, section.getString("npc", ""),
-                        section.getString("world", ""), section.getString("name", id), stock));
+                        section.getString("world", ""), section.getString("name", id), basePrice, targetStock, stock));
             } catch (RuntimeException ex) {
-                plugin.getLogger().warning("Tienda de civilización inválida: " + id);
+                plugin.getLogger().warning("Tienda de civilización inválida: " + id + " (" + ex.getMessage() + ")");
             }
         }
     }
 
     public synchronized MerchantShop register(String shopId, String civilizationId,
-                                                String merchantNpcId, String worldId,
-                                                String displayName) {
+                                                String merchantNpcId, String worldId, String displayName) {
+        return register(shopId, civilizationId, merchantNpcId, worldId, displayName, 10L, 64L);
+    }
+
+    public synchronized MerchantShop register(String shopId, String civilizationId,
+                                                String merchantNpcId, String worldId, String displayName,
+                                                long basePriceAc, long targetStock) {
         validateId(shopId); validateId(civilizationId); validateId(merchantNpcId); validateId(worldId);
         if (civilizations.find(civilizationId).isEmpty())
             throw new IllegalArgumentException("La civilización no está registrada: " + civilizationId);
-        if (displayName == null || displayName.isBlank())
-            throw new IllegalArgumentException("Nombre visible requerido.");
+        if (displayName == null || displayName.isBlank() || basePriceAc <= 0 || targetStock <= 0)
+            throw new IllegalArgumentException("Nombre, precio base y stock objetivo válidos son obligatorios.");
         if (shops.containsKey(shopId)) throw new IllegalStateException("La tienda ya existe.");
-        MerchantShop shop = new MerchantShop(shopId, civilizationId, merchantNpcId,
-                worldId, displayName, Map.of());
+        MerchantShop shop = new MerchantShop(shopId, civilizationId, merchantNpcId, worldId,
+                displayName, basePriceAc, targetStock, Map.of());
         shops.put(shopId, shop);
         save();
+        sync(shop);
         return shop;
     }
 
@@ -78,10 +91,11 @@ public final class CivilizationMarketService {
         MerchantShop old = require(shopId);
         Map<String, Long> stock = new HashMap<>(old.stock());
         stock.put(material, quantity);
-        MerchantShop updated = new MerchantShop(old.shopId(), old.civilizationId(),
-                old.merchantNpcId(), old.worldId(), old.displayName(), stock);
+        MerchantShop updated = new MerchantShop(old.shopId(), old.civilizationId(), old.merchantNpcId(),
+                old.worldId(), old.displayName(), old.basePriceAc(), old.targetStock(), stock);
         shops.put(shopId, updated);
         save();
+        sync(updated);
         return updated;
     }
 
@@ -89,6 +103,12 @@ public final class CivilizationMarketService {
     public synchronized List<MerchantShop> forCivilization(String civilizationId) {
         return shops.values().stream().filter(s -> s.civilizationId().equals(civilizationId))
                 .sorted(Comparator.comparing(MerchantShop::shopId)).toList();
+    }
+    public synchronized List<MerchantShop> all() {
+        return shops.values().stream().sorted(Comparator.comparing(MerchantShop::shopId)).toList();
+    }
+    private void sync(MerchantShop shop) {
+        if (economyBridge != null) plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> economyBridge.sync(shop));
     }
     private MerchantShop require(String id) {
         MerchantShop shop = shops.get(id);
@@ -103,6 +123,8 @@ public final class CivilizationMarketService {
             yaml.set(path + ".npc", shop.merchantNpcId());
             yaml.set(path + ".world", shop.worldId());
             yaml.set(path + ".name", shop.displayName());
+            yaml.set(path + ".base-price-ac", shop.basePriceAc());
+            yaml.set(path + ".target-stock", shop.targetStock());
             for (var item : shop.stock().entrySet()) yaml.set(path + ".stock." + item.getKey(), item.getValue());
         }
         try {
