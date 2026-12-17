@@ -19,3 +19,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build and test
         run: gradle clean test build --no-daemon
+      - name: Upload Paper plugin JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: AETHERIUM-CIVILIZATIONS-${{ github.sha }}
+          path: build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 30
