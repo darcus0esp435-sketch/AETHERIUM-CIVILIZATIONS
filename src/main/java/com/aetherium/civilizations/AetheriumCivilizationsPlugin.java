@@ -17,7 +17,7 @@ public final class AetheriumCivilizationsPlugin extends JavaPlugin {
         long interval = Math.max(60L, getConfig().getLong("simulation.interval-seconds", 300L));
         getServer().getScheduler().runTaskTimer(this, civilizations::simulateElapsedTime, 20L, interval * 20L);
         getCommand("aeciv").setExecutor(this::onCivilizationCommand);
-        getLogger().info("AETHERIUM-CIVILIZATIONS 0.1.0 habilitado. Simulación por ciclos, no por NPC/tick.");
+        getLogger().info("AETHERIUM-CIVILIZATIONS 0.2.0 habilitado. Simulación por ciclos, no por NPC/tick.");
     }
 
     @Override public void onDisable() { if (civilizations != null) civilizations.save(); if (diplomacy != null) diplomacy.save(); }
