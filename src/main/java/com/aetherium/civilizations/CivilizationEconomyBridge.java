@@ -12,10 +12,11 @@ import java.util.UUID;
 /** Optional bridge to AETHERIUM Economy through its Bukkit ServicesManager API. */
 public final class CivilizationEconomyBridge {
     private final JavaPlugin plugin;
+    private final CivilizationService civilizations;
     private volatile Object provider;
     private volatile Class<?> apiType;
 
-    public CivilizationEconomyBridge(JavaPlugin plugin) { this.plugin = plugin; }
+    public CivilizationEconomyBridge(JavaPlugin plugin, CivilizationService civilizations) { this.plugin = plugin; this.civilizations = civilizations; }
 
     public boolean connect() {
         try {
@@ -44,7 +45,7 @@ public final class CivilizationEconomyBridge {
     /** Refresh metadata only. Never overwrites live stock during server startup. */
     public void syncMetadata(CivilizationMarketService.MerchantShop shop) {
         if (!ready()) return;
-        try { registerMethod().invoke(provider, shop.shopId(), treasury(shop), shop.basePriceAc(), shop.targetStock()); }
+        try { registerMethod().invoke(provider, shop.shopId(), treasury(shop), constellation(shop), shop.basePriceAc(), shop.targetStock()); }
         catch (ReflectiveOperationException ex) { logFailure(shop, ex); }
     }
 
@@ -71,7 +72,10 @@ public final class CivilizationEconomyBridge {
 
     private boolean ready() { return (provider != null || connect()) && provider != null; }
     private Method registerMethod() throws NoSuchMethodException {
-        return apiType.getMethod("registerShop", String.class, UUID.class, long.class, long.class);
+        return apiType.getMethod("registerShop", String.class, UUID.class, String.class, long.class, long.class);
+    }
+    private String constellation(CivilizationMarketService.MerchantShop shop) {
+        return civilizations.find(shop.civilizationId()).map(CivilizationService.Civilization::constellationId).orElse(\"\");
     }
     private UUID treasury(CivilizationMarketService.MerchantShop shop) {
         return UUID.nameUUIDFromBytes(("aetherium:civilization:" + shop.civilizationId()).getBytes(StandardCharsets.UTF_8));
