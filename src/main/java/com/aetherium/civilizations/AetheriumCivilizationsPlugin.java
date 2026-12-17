@@ -52,8 +52,20 @@ public final class AetheriumCivilizationsPlugin extends JavaPlugin {
                     for (var shop : shops) sender.sendMessage("§e" + shop.shopId() + " §7· " + shop.displayName() + " §8(" + shop.stock().size() + " artículos)");
                     return true;
                 }
+                if (args.length == 3 && args[1].equalsIgnoreCase("info")) {
+                    var found = markets.find(args[2]);
+                    if (found.isEmpty()) sender.sendMessage("§cMercado no encontrado.");
+                    else {
+                        var shop = found.get();
+                        sender.sendMessage("§6" + shop.displayName() + " §7[" + shop.shopId() + "]");
+                        sender.sendMessage("§7Civilización: §f" + shop.civilizationId() + " §7· Mundo: §f" + shop.worldId());
+                        sender.sendMessage("§7NPC: §f" + shop.merchantNpcId() + " §7· Precio base: §f" + shop.basePriceAc() + " AC");
+                        sender.sendMessage("§7Stock objetivo: §f" + shop.targetStock() + " §7· Artículos iniciales: §f" + shop.stock().size());
+                    }
+                    return true;
+                }
             } catch (RuntimeException ex) { sender.sendMessage("§cNo se pudo administrar el mercado: " + ex.getMessage()); return true; }
-            sender.sendMessage("§eUso: /aeciv market create <shopId> <civId> <npcId> <worldId> <nombre> [precioBase] [stockObjetivo] | market stock <shopId> <MATERIAL> <cantidad> | market list <civId>");
+            sender.sendMessage("§eUso: /aeciv market create <shopId> <civId> <npcId> <worldId> <nombre> [precioBase] [stockObjetivo] | market stock <shopId> <MATERIAL> <cantidad> | market list <civId> | market info <shopId>");
             return true;
         }
         if (args.length >= 4 && args[0].equalsIgnoreCase("treaty")) {
