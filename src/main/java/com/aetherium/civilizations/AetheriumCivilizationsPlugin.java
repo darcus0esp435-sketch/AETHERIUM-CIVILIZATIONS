@@ -15,7 +15,7 @@ public final class AetheriumCivilizationsPlugin extends JavaPlugin {
         civilizations.load();
         diplomacy = new DiplomacyService(this);
         diplomacy.load();
-        markets = new CivilizationMarketService(this);
+        markets = new CivilizationMarketService(this, civilizations);
         markets.load();
         long interval = Math.max(60L, getConfig().getLong("simulation.interval-seconds", 300L));
         getServer().getScheduler().runTaskTimer(this, civilizations::simulateElapsedTime, 20L, interval * 20L);
