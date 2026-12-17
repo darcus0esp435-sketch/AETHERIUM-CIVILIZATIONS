@@ -4,3 +4,11 @@ main: com.aetherium.civilizations.AetheriumCivilizationsPlugin
 api-version: '1.21'
 authors: [AETHERIUM]
 description: Civilizaciones autónomas, economía, migraciones, política y diplomacia interdimensional.
+commands:
+  aeciv:
+    description: Consulta y administra civilizaciones simuladas.
+    usage: /aeciv list|create|intervene|status
+permissions:
+  aetherium.civilizations.admin:
+    description: Permite administrar civilizaciones.
+    default: op
