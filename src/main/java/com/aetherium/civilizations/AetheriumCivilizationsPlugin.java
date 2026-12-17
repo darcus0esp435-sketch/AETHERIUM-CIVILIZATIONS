@@ -8,6 +8,7 @@ public final class AetheriumCivilizationsPlugin extends JavaPlugin {
     private CivilizationService civilizations;
     private DiplomacyService diplomacy;
     private CivilizationMarketService markets;
+    private CivilizationEconomyBridge economyBridge;
 
     @Override public void onEnable() {
         saveDefaultConfig();
@@ -17,10 +18,13 @@ public final class AetheriumCivilizationsPlugin extends JavaPlugin {
         diplomacy.load();
         markets = new CivilizationMarketService(this, civilizations);
         markets.load();
+        economyBridge = new CivilizationEconomyBridge(this);
+        markets.setEconomyBridge(economyBridge);
+        getServer().getScheduler().runTaskAsynchronously(this, markets::syncAll);
         long interval = Math.max(60L, getConfig().getLong("simulation.interval-seconds", 300L));
         getServer().getScheduler().runTaskTimer(this, civilizations::simulateElapsedTime, 20L, interval * 20L);
         getCommand("aeciv").setExecutor(this::onCivilizationCommand);
-        getLogger().info("AETHERIUM-CIVILIZATIONS 0.3.1 habilitado. Simulación por ciclos, no por NPC/tick.");
+        getLogger().info("AETHERIUM-CIVILIZATIONS 0.3.2 habilitado. Mercados conectables a Economy.");
     }
 
     @Override public void onDisable() { if (civilizations != null) civilizations.save(); if (diplomacy != null) diplomacy.save(); if (markets != null) markets.save(); }
