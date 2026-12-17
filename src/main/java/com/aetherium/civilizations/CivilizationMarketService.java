@@ -109,6 +109,13 @@ public final class CivilizationMarketService {
         return shops.values().stream().filter(s -> s.civilizationId().equals(civilizationId))
                 .sorted(Comparator.comparing(MerchantShop::shopId)).toList();
     }
+    public synchronized List<MerchantShop> forWorld(String worldId) {
+        return shops.values().stream().filter(s -> s.worldId().equalsIgnoreCase(worldId))
+                .sorted(Comparator.comparing(MerchantShop::shopId)).toList();
+    }
+    public synchronized Optional<MerchantShop> forMerchantNpc(String npcId) {
+        return shops.values().stream().filter(s -> s.merchantNpcId().equals(npcId)).findFirst();
+    }
     public synchronized List<MerchantShop> all() {
         return shops.values().stream().sorted(Comparator.comparing(MerchantShop::shopId)).toList();
     }
