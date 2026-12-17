@@ -7,7 +7,7 @@ description: Civilizaciones autónomas, economía, migraciones, política y dipl
 commands:
   aeciv:
     description: Consulta y administra civilizaciones simuladas.
-    usage: /aeciv list|create|intervene|status
+    usage: /aeciv list|create|intervene|status|treaty|relation
 permissions:
   aetherium.civilizations.admin:
     description: Permite administrar civilizaciones.
