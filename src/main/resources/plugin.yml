@@ -1,0 +1,6 @@
+name: AETHERIUM-CIVILIZATIONS
+version: 0.1.0
+main: com.aetherium.civilizations.AetheriumCivilizationsPlugin
+api-version: '1.21'
+authors: [AETHERIUM]
+description: Civilizaciones autónomas, economía, migraciones, política y diplomacia interdimensional.
