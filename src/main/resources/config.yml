@@ -1,0 +1,5 @@
+simulation:
+  interval-seconds: 300
+  natural-growth-per-hour: 0.00008
+  # La simulación es agregada y por ciclos para proteger el rendimiento del servidor.
+  max-offline-catchup-hours: 720
