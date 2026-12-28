@@ -1,7 +1,7 @@
 name: AETHERIUM-CIVILIZATIONS
 version: 0.3.3
 main: com.aetherium.civilizations.AetheriumCivilizationsPlugin
-api-version: '1.21'
+api-version: '26.4.1'
 authors: [AETHERIUM]
 description: Civilizaciones autónomas, economía, migraciones, política y diplomacia interdimensional.
 softdepend: [AetheriumEconomy]
