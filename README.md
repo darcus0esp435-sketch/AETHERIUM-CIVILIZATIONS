@@ -1,6 +1,6 @@
 # AETHERIUM-CIVILIZATIONS
 
-Sistema Paper 1.21.4 / Java 21 para simular civilizaciones visitantes de otros mundos, conectadas mediante portales interdimensionales.
+Sistema Paper 26.4.1 / Java 25 para simular civilizaciones visitantes de otros mundos, conectadas mediante portales interdimensionales.
 
 ## Decisiones del diseño
 - Simulación viva: economía autónoma, familias, nacimientos, migraciones, profesiones, asentamientos, política, cultura y conflictos.
